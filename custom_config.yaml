@@ -1,0 +1,13 @@
+api_key: null
+embedding_model: sentence-transformers/all-MiniLM-L6-v2
+enable_hierarchical_mode: true
+global_split_length: 500
+global_split_overlap: 100
+llm_model: gpt-3.5-turbo
+local_split_length: 100
+local_split_overlap: 50
+split_by: word
+top_k_bridge: 2
+top_k_global: 3
+top_k_local: 5
+working_dir: ./saved_config_dir

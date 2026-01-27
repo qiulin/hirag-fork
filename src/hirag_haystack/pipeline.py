@@ -16,6 +16,7 @@ from haystack.components.generators import OpenAIGenerator
 from hirag_haystack.retrieval_modes import RetrievalMode
 from hirag_haystack.components.hierarchical_splitter import HierarchicalDocumentSplitter
 from hirag_haystack.components.hierarchical_retriever import HierarchicalRetriever
+from hirag_haystack.config import HiRAGConfig
 
 
 class HiRAGPipeline:
@@ -33,57 +34,46 @@ class HiRAGPipeline:
     
     def __init__(
         self,
-        working_dir: str = "./hirag_working",
-        embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
-        llm_model: str = "gpt-3.5-turbo",
-        enable_hierarchical_mode: bool = True,
-        local_split_length: int = 200,
-        local_split_overlap: int = 50,
-        global_split_length: int = 800,
-        global_split_overlap: int = 100,
-        top_k_local: int = 5,
-        top_k_global: int = 3,
-        top_k_bridge: int = 2,
-        api_key: Optional[str] = None,
+        config: Optional[HiRAGConfig] = None,
+        config_path: Optional[str] = None,
+        **kwargs
     ):
         """
         Initialize HiRAG pipeline.
         
         Args:
-            working_dir: Directory for storing data
-            embedding_model: Model for text embeddings
-            llm_model: LLM model for generation
-            enable_hierarchical_mode: Enable hierarchical retrieval
-            local_split_length: Number of units (e.g., words) for local chunks
-            local_split_overlap: Overlap for local chunks
-            global_split_length: Number of units for global chunks
-            global_split_overlap: Overlap for global chunks
-            top_k_local: Number of local chunks to retrieve
-            top_k_global: Number of global chunks to retrieve
-            top_k_bridge: Number of bridge chunks to retrieve
-            api_key: API key for LLM (if needed)
+            config: HiRAGConfig object with settings
+            config_path: Path to YAML configuration file
+            **kwargs: Override specific configuration values
         """
-        self.working_dir = Path(working_dir)
+        # Load configuration
+        if config is not None:
+            self.config_obj = config
+        elif config_path is not None:
+            self.config_obj = HiRAGConfig.from_yaml(config_path)
+        else:
+            self.config_obj = HiRAGConfig(**kwargs) if kwargs else HiRAGConfig()
+        
+        # Apply any kwargs overrides
+        if kwargs:
+            for key, value in kwargs.items():
+                if hasattr(self.config_obj, key):
+                    setattr(self.config_obj, key, value)
+        
+        # Extract configuration values
+        self.working_dir = Path(self.config_obj.working_dir)
         self.working_dir.mkdir(exist_ok=True, parents=True)
         
-        self.enable_hierarchical_mode = enable_hierarchical_mode
-        self.embedding_model = embedding_model
-        self.llm_model = llm_model
-        self.api_key = api_key
+        self.enable_hierarchical_mode = self.config_obj.enable_hierarchical_mode
+        self.embedding_model = self.config_obj.embedding_model
+        self.llm_model = self.config_obj.llm_model
+        self.api_key = self.config_obj.api_key
         
         # Initialize document store
         self.document_store = InMemoryDocumentStore()
         
-        # Store configuration
-        self.config = {
-            "local_split_length": local_split_length,
-            "local_split_overlap": local_split_overlap,
-            "global_split_length": global_split_length,
-            "global_split_overlap": global_split_overlap,
-            "top_k_local": top_k_local,
-            "top_k_global": top_k_global,
-            "top_k_bridge": top_k_bridge,
-        }
+        # Store configuration for pipeline components
+        self.config = self.config_obj.to_dict()
         
         # Initialize pipelines
         self._init_indexing_pipeline()

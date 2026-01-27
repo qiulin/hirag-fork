@@ -45,13 +45,21 @@ pip install -e .
 ```python
 from hirag_haystack import HiRAGPipeline, RetrievalMode
 
-# Initialize the pipeline
+# Option 1: Initialize with default settings
+pipeline = HiRAGPipeline()
+
+# Option 2: Initialize with custom settings
 pipeline = HiRAGPipeline(
     working_dir="./hirag_data",
     enable_hierarchical_mode=True,
-    local_chunk_size=512,
-    global_chunk_size=2048,
+    local_split_length=200,     # Number of words for local chunks
+    global_split_length=800,    # Number of words for global chunks
+    top_k_local=5,
+    top_k_global=3,
 )
+
+# Option 3: Initialize from YAML config
+pipeline = HiRAGPipeline(config_path="./config.yaml")
 
 # Index documents
 text = "Your document text here..."
@@ -72,12 +80,25 @@ for doc in result['documents']:
 
 ## Examples
 
-See the `examples/` directory for complete usage examples:
+The `examples/` directory contains several usage examples:
 
+### 1. Component Testing (No Internet Required)
 ```bash
-# Run the basic usage example
+python examples/component_test.py
+```
+Tests the HiRAG components and pipeline structure without downloading models.
+
+### 2. Configuration Management
+```bash
+python examples/config_usage.py
+```
+Demonstrates how to use YAML configuration files and programmatic configuration.
+
+### 3. Basic Usage (Requires Internet)
+```bash
 python examples/basic_usage.py
 ```
+Complete example with document indexing and querying (requires model downloads).
 
 ## Architecture
 
@@ -86,6 +107,7 @@ The implementation consists of several key components:
 1. **HierarchicalDocumentSplitter**: Custom Haystack component that splits documents into local and global chunks
 2. **HierarchicalRetriever**: Custom retriever that queries at multiple knowledge levels
 3. **HiRAGPipeline**: Main pipeline orchestrating indexing and querying
+4. **HiRAGConfig**: Configuration management system with YAML support
 
 ### Pipeline Flow
 
@@ -97,6 +119,69 @@ Documents → HierarchicalSplitter → [Local Embedder, Global Embedder] → Doc
 **Querying:**
 ```
 Query → Query Embedder → HierarchicalRetriever → Retrieved Documents
+```
+
+## Configuration
+
+HiRAG supports flexible configuration through multiple methods:
+
+### 1. YAML Configuration File
+
+Create a `config.yaml` file:
+
+```yaml
+# Pipeline settings
+working_dir: "./hirag_working"
+enable_hierarchical_mode: true
+
+# Model settings
+embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
+llm_model: "gpt-3.5-turbo"
+
+# Document splitting settings (in number of words)
+local_split_length: 200
+local_split_overlap: 50
+global_split_length: 800
+global_split_overlap: 100
+
+# Retrieval settings
+top_k_local: 5
+top_k_global: 3
+top_k_bridge: 2
+```
+
+Load the configuration:
+```python
+from hirag_haystack import HiRAGPipeline
+
+pipeline = HiRAGPipeline(config_path="./config.yaml")
+```
+
+### 2. Programmatic Configuration
+
+```python
+from hirag_haystack import HiRAGPipeline
+from hirag_haystack.config import HiRAGConfig
+
+config = HiRAGConfig(
+    working_dir="./custom_dir",
+    local_split_length=150,
+    global_split_length=600,
+    top_k_local=4,
+)
+
+pipeline = HiRAGPipeline(config=config)
+```
+
+### 3. Direct Parameters (Backward Compatible)
+
+```python
+pipeline = HiRAGPipeline(
+    working_dir="./hirag_data",
+    enable_hierarchical_mode=True,
+    local_split_length=200,
+    global_split_length=800,
+)
 ```
 
 ## Development
@@ -147,6 +232,7 @@ hirag-fork/
 │       ├── __init__.py
 │       ├── pipeline.py              # Main HiRAG pipeline
 │       ├── retrieval_modes.py       # Retrieval mode definitions
+│       ├── config.py                # Configuration management
 │       └── components/
 │           ├── __init__.py
 │           ├── hierarchical_splitter.py    # Hierarchical document splitter
@@ -156,7 +242,10 @@ hirag-fork/
 │   ├── conftest.py
 │   └── test_hirag.py               # Test suite
 ├── examples/
-│   └── basic_usage.py              # Example usage
+│   ├── basic_usage.py              # Basic usage example
+│   ├── config_usage.py             # Configuration examples
+│   └── component_test.py           # Component testing (no internet)
+├── config.yaml                     # Example configuration file
 ├── pyproject.toml                  # Project configuration
 ├── requirements.txt                # Core dependencies
 ├── requirements-dev.txt            # Development dependencies

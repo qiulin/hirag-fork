@@ -1,0 +1,23 @@
+# HiRAG Configuration File
+
+# Pipeline settings
+working_dir: "./hirag_working"
+enable_hierarchical_mode: true
+
+# Model settings
+embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
+llm_model: "gpt-3.5-turbo"
+# api_key: "your-api-key-here"  # Uncomment and set your API key
+
+# Document splitting settings
+# Note: These values are in number of units (e.g., words if split_by is "word")
+local_split_length: 200     # Number of words for local (detailed) chunks
+local_split_overlap: 50     # Number of overlapping words for local chunks
+global_split_length: 800    # Number of words for global (contextual) chunks
+global_split_overlap: 100   # Number of overlapping words for global chunks
+split_by: "word"            # Can be: word, sentence, passage
+
+# Retrieval settings
+top_k_local: 5    # Number of local chunks to retrieve
+top_k_global: 3   # Number of global chunks to retrieve
+top_k_bridge: 2   # Number of bridge chunks to retrieve
