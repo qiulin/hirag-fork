@@ -40,6 +40,13 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+## Documentation
+
+- **[API Documentation](API.md)**: Complete API reference for all components
+- **[Quick Start](#quick-start)**: Get started quickly with examples
+- **[Configuration](#configuration)**: Configure HiRAG for your needs
+- **[Examples](#examples)**: Comprehensive usage examples
+
 ## Quick Start
 
 ```python
